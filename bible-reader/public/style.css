@@ -70,3 +70,18 @@ sup {
 .page-right .page-number {
     text-align: right;
 }
+
+@media (max-width: 1023px) {
+    .book {
+        grid-template-columns: 1fr;
+        margin: 0 auto;
+    }
+    .page {
+        padding: 24px 20px;
+        min-height: auto;
+    }
+    .page-left {
+        border-right: none;
+        border-bottom: 1px solid #E4DAC4;
+    }
+}
