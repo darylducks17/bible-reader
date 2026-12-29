@@ -1,0 +1,44 @@
+# bible-reader: learnings log
+
+29 Dec 2026
+
+## What I did and why
+
+- **Connected a script file.** I created `public/script.js`, linked it in `<head>` with `defer`, and checked it loaded with `console.log`. *Why:* JavaScript is what will make the pages turn.
+- **Turned on strict mode.** I added `"use strict";` as the first line. *Why:* it turns silent mistakes into errors I can see.
+- **Stored the reader’s state in variables.** `const book` holds “Luke”, `let chapter` holds 15 and `let currentPageNumber` holds 1. *Why:* the app has to remember where the reader is.
+- **Read and changed the page from code.** I grabbed the left running head with `document.querySelector(".page-left .running-head")`, logged its text, and briefly changed it to “meow”. *Why:* this is how JavaScript will put new verses on the page.
+- **Made clicks move the page number.** Clicking the right page adds 2 and clicking the left page takes 2 away, and the number never goes below 1. *Why:* this is the logic behind turning pages, before anything changes on screen.
+
+## Problems and how I fixed them
+
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| No error, but the log still said page 1 | `pageNumber = …` made a brand-new variable because it wasn’t declared | Changed `currentPageNumber` itself | An undeclared variable silently makes a new one; `"use strict"` catches it |
+| Two variables for the same idea (`currentPageNumber` and `pageNumber`) | Changing a copy instead of the original | Deleted `pageNumber` | One fact, one variable, so they can’t disagree |
+| The page number didn’t change in the console | The script runs once, top to bottom, when the page loads | Put the change inside the click handlers | Only a handler runs again on every click |
+| Going back from page 1 reached −1 | The `if` checked for below 1 *before* taking 2 away | Changed it to `if (currentPageNumber > 1)` and dropped the `else` | Step through the code one value at a time to find bugs |
+| `else ( … );` with round brackets | Wrong syntax that happened to run | Use `else { … }` | Code that runs isn’t always correct code |
+
+## Things I learned
+
+- **Variables:**
+  - `const` never changes and `let` can.
+  - A variable keeps its value until a line of code changes it.
+  - A variable holds a copy of a value. It is not a live link like a spreadsheet formula.
+- **Text with values in it:** backticks plus `${}`, for example `` `page ${currentPageNumber}` ``.
+- **Finding things:** `document.querySelector` uses the same selectors as CSS, and `.textContent` reads or changes an element’s text.
+- **Events:** `addEventListener("click", () => { … })` runs code every time something is clicked. Arrow functions `() => {}` are the modern way to write a function.
+- **Decisions:**
+  - `if` runs code only when its condition is true. When it is false, nothing happens and the values stay as they were.
+  - Checking first (`> 1`) and clamping afterwards (set it back to 1) both work.
+- **Good habits:** clear names (`leftPage`, not `title` or `leftButton`) and consistent semicolons.
+- **Later, with Preact:**
+  - `querySelector`, `addEventListener` and `textContent` get replaced, and `currentPageNumber` becomes state.
+  - Plain logic, the CSS and the JavaScript basics all carry over.
+  - Keep the logic separate from the code that touches the page.
+
+### Questions to answer in my own words
+
+- **What’s the difference between `const` and `let`?** `const` is a variable that doesn’t change, and `let` is a variable that does change.
+- **Why does the script tag need `defer`?** So that it runs after the page has loaded.
