@@ -1,0 +1,49 @@
+# bible-reader: learnings log
+
+28 Dec 2026
+
+## What I did and why
+- **Set up Git and GitHub.** I checked Git was installed (git --version), set my name and email, and created the bible-reader repo. Why: version control lets me undo mistakes, and Cloudflare deploys straight from GitHub.
+- **Built the first two-page spread in HTML.** It has a main.book holding two section.page elements. Each page has a running head, the text and a page number. Why: Luke 15 is the passage for the first lesson, and the structure needed to be right before any styling.
+- **Styled it like a printed Bible.** I used cream paper, Gentium Book Plus for the text and IBM Plex Sans for the small labels. Chapter numbers are large and red, and verse numbers are small and red. Why: the app should feel like flicking through a real Bible, not like another Bible app.
+- **Made it work on phones.** A media query stacks the two pages under 1024px wide. Why: people will open the link on their own devices.
+- **Put it live on Cloudflare Workers.** I added wrangler.jsonc and a public folder, then connected the GitHub repo, so every push deploys. The site is at https://bible-reader.darylducks17.workers.dev. Why: it is free, has HTTPS, and static files are unlimited. It also leaves room for a small Worker later to hide the YouVersion key.
+
+## Problems and how I fixed them
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| Git warned that `user.name` has multiple values | The name had been set more than once | Checked with `git config --get-all user.name`, then replaced it | Git settings live at several levels, so check before adding |
+| Cloudflare build failed: “Could not detect a directory containing static files” | `wrangler.jsonc` was in the inner `bible-reader/` folder, but Cloudflare looked at the repo root | Set the root directory to `bible-reader` | Tools look for config in one particular place, so check the folder layout |
+| Cloudflare offered a Workers setup instead of Pages | Cloudflare now steers static sites to Workers | Used Workers with static assets | Tutorials go out of date, so follow what the dashboard shows |
+| `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` after renaming the subdomain | The browser had cached the old state | Worked in incognito; fully quit the browser or clear its cache | An incognito window tells “my browser” apart from “the site” |
+| Both pages squashed side by side on a phone | Two columns at every width | Added a media query for one column | Check small screens early |
+| Styles not applying (`lfr`, `'IIBM Plex Sans'`, line-height `0.05`, a missing `;`, `0.15cm`) | Typing slips | Read each line carefully | CSS fails silently: a bad value is simply ignored |
+| Verses 8–10 didn’t match verses 1–7 | Text was taken from two translations | Used the World English Bible throughout | Keep to one translation, and use public-domain text for samples |
+
+## Things I learned
+
+- **HTML:**
+  - Meaningful tags (`main`, `section`, `header`, `footer`) describe what each part is.
+  - Classes name things for CSS.
+  - `sup` makes verse numbers, and `span` wraps small inline pieces.
+- **CSS layout:**
+  - Grid with `grid-template-columns: 1fr 1fr` gives two equal pages.
+  - A Flexbox column plus `margin-top: auto` pushes the page number to the bottom.
+  - `float: left` makes the drop chapter number.
+  - `max-width` plus `margin: auto` centres the book.
+- **CSS details:**
+  - `em` units scale with the font size.
+  - The Google Fonts link must come before my own stylesheet.
+  - Media queries change the layout at a given width.
+- **Git:**
+  - Changes go from the working directory to staging, then to the local repo, then to GitHub.
+  - Commit and push work through VS Code Source Control.
+- **Hosting:**
+  - Cloudflare Workers can serve static assets.
+  - `wrangler.jsonc` says where the files are.
+  - The root directory setting matters when the site is in a subfolder.
+  - A push means a deploy.
+  - The workers.dev subdomain belongs to the whole account.
+- **Rules for this project:**
+  - Never store the EasyEnglish text from YouVersion; use the World English Bible for practice and mockups.
+  - Keep secrets (API key, passcode) out of the repo.

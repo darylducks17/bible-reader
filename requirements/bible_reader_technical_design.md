@@ -1,33 +1,33 @@
-# online Bible reader: technical design
+# bible reader: technical design
 
 20 Dec 2026
 
-This design meets the version 1 requirements in [online Bible reader: requirements](https://claude.ai/artifact/Q93HCmbZMa61XvCVWzKjUS): a static web app on Cloudflare Pages, one small Cloudflare function that holds the secrets, and the EasyEnglish Bible 2024 from the YouVersion Platform.
+This design meets the version 1 requirements in [bible reader: requirements](https://claude.ai/artifact/Q93HCmbZMa61XvCVWzKjUS): a static web app on Cloudflare Workers, one small Cloudflare function that holds the secrets, and the EasyEnglish Bible 2024 from the YouVersion Platform.
 
 ## Architecture
 
-![Diagram: Only the Cloudflare function holds the YouVersion key (architecture · browser tabs, Cloudflare, YouVersion, GitHub)](images/chart-463a0198c5aeb25f.png)
+![Diagram: Only the Cloudflare function holds the YouVersion key (architecture · browser tabs, Cloudflare, YouVersion, GitHub)](images/chart-328db74f333713e7.png)
 
 + In the browser
   + Book tab · Presented, with sound · Pages, zoom, voice-over
   + Teacher tools tab · Not presented; passcode · Search, go to page
   + Pupil’s own device · Book tab only, from a link · No login, no cookies
-+ Cloudflare, free plan
-  + Cloudflare Pages · App files, page-map.json · HTTPS, Web Analytics
-  + Pages Function /api (highlighted) · Adds the YouVersion key · Checks the teacher passcode · Passes cache headers through
++ Cloudflare Workers, free plan
+  + Static assets · App files, page-map.json · Free, unlimited; HTTPS
+  + Worker script /api (highlighted) · Adds the YouVersion key · Checks the teacher passcode · Passes cache headers through
   + Workers KV · Wrong-passcode counts · Never Bible text
 + YouVersion audio CDN · MP3 files · No app key needed
 + YouVersion API · EasyEnglish text, search · Audio records, timings
-+ GitHub Actions · Playwright tests on push · Deploys only when green
++ GitHub Actions · Vitest, Playwright on push · Deploys only when green
 + Teacher tools tab → Book tab: sync
-+ In the browser (in line with Book tab) → Cloudflare Pages: loads app files
-+ In the browser (in line with Teacher tools tab) → Pages Function /api: /api: chapters, audio, search
-+ Pages Function /api → Workers KV
-+ Pages Function /api → YouVersion API: adds X-YVP-App-Key
++ In the browser (in line with Book tab) → Static assets: loads app files
++ In the browser (in line with Teacher tools tab) → Worker script /api: /api: chapters, audio, search
++ Worker script /api → Workers KV
++ Worker script /api → YouVersion API: adds X-YVP-App-Key
 + Book tab → YouVersion audio CDN
-+ GitHub Actions → Cloudflare, free plan: deploys when tests pass
++ GitHub Actions → Cloudflare Workers, free plan: deploys when tests pass
 
-Browsers load the app from Cloudflare Pages and get Bible text, audio records and search results through the function, the only part that holds the YouVersion key. MP3 audio streams straight from YouVersion’s CDN, and GitHub Actions deploys only builds whose tests pass.
+Browsers load the app from Cloudflare Workers and get Bible text, audio records and search results through the function, the only part that holds the YouVersion key. MP3 audio streams straight from YouVersion’s CDN, and GitHub Actions deploys only builds whose tests pass.
 
 ## Technology choices
 
@@ -36,10 +36,10 @@ Everything is free at this scale and runs without a server of your own.
 | Part | Choice | Why |
 | --- | --- | --- |
 | Language | TypeScript | Catches mistakes early; the same language for app, function and tests |
-| Build tool | Vite | Fast local preview; outputs plain static files for Cloudflare Pages |
+| Build tool | Vite | Fast local preview; outputs plain static files for Cloudflare Workers |
 | UI | Preact (small React-compatible library) | Small download (NFR-1); React skills carry over |
-| Hosting | Cloudflare Pages, free plan | Unlimited static requests; HTTPS by default (C-7, NFR-13) |
-| Secrets and API proxy | Cloudflare Pages Function | Holds the YouVersion key and passcode out of the browser (NFR-13, CI-7) |
+| Hosting | Cloudflare Workers with static assets, free plan | Unlimited static requests; HTTPS by default (C-7, NFR-13) |
+| Secrets and API proxy | Cloudflare Worker script | Holds the YouVersion key and passcode out of the browser (NFR-13, CI-7) |
 | Lockout counters | Cloudflare Workers KV | Free plan allows 1,000 writes a day, enough for wrong-passcode counts only |
 | Bible text, search, audio | YouVersion Platform API, EasyEnglish Bible 2024 | Decided in D-3 and D-13 |
 | Audio playback | Browser `<audio>` element with the MP3 source | No extra library; MP3 URLs need no app key |
@@ -60,7 +60,7 @@ bible-reader/
     shared/        routes, BroadcastChannel messages, book-name parser
     pages/         Contents, About, quick-start guide
   functions/
-    api/           Cloudflare Pages Function: chapter, audio, search, unlock
+    api/           Cloudflare Worker script: chapter, audio, search, unlock
   public/
     page-map.json  generated references only, no Bible text
     _headers       security headers and Content Security Policy
@@ -74,13 +74,13 @@ bible-reader/
   .github/workflows/
     ci.yml         build, test, deploy, smoke test
     page-map.yml   manual run to rebuild page-map.json
-  wrangler.toml    Cloudflare settings kept as code
+  wrangler.jsonc   Cloudflare settings kept as code
   README.md        run, test, set secrets, deploy (CI-9)
 ```
 
 ## Cloudflare function
 
-One Pages Function under `/api` is the only code that talks to YouVersion. It adds the app key, passes YouVersion’s caching headers through untouched, and never stores Bible text.
+One Worker script, run only for addresses under `/api`, is the only code that talks to YouVersion. It adds the app key, passes YouVersion’s caching headers through untouched, and never stores Bible text. `wrangler.jsonc` sets it to run first only for `/api/*`, so every book page is still served free as a static file.
 
 | Endpoint | YouVersion call | Used for | Teacher token needed |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ YouVersion’s base address is `https://api.youversion.com/v1`, and the key trav
 
 ### Secrets
 
-Set in the Cloudflare dashboard or with `wrangler pages secret put`; never in the repository (CI-7).
+Set in the Cloudflare dashboard or with `wrangler secret put`; never in the repository (CI-7).
 
 | Secret | Holds |
 | --- | --- |
@@ -203,7 +203,7 @@ The app collects nothing about pupils, sets no cookies, and keeps every secret i
 
 ### Security
 
-- HTTPS everywhere, which Cloudflare Pages provides by default (NFR-13).
+- HTTPS everywhere, which Cloudflare Workers provides by default (NFR-13).
 - A `_headers` file sets a Content Security Policy: scripts and data from the app’s own address only, audio also from YouVersion’s CDN, and Cloudflare’s analytics beacon. No other third-party code loads.
 - The pupils’ view contains no links to other websites (FR-53).
 - The passcode is only a barrier for pupils (BR-7); nothing behind it is secret beyond the API key, which never leaves the function.
@@ -213,7 +213,7 @@ The app collects nothing about pupils, sets no cookies, and keeps every secret i
 | What | Where it shows | Requirement |
 | --- | --- | --- |
 | Daily visits | Cloudflare Web Analytics, cookieless | NFR-16 |
-| Calls to `/api` and failed requests | Cloudflare Pages Functions metrics | NFR-16 |
+| Calls to `/api` and failed requests | Cloudflare Workers metrics | NFR-16 |
 | Email when YouVersion calls pass 80% of the limit | To be built once YouVersion’s limits are known; see Risks | NFR-16 |
 
 The function deliberately does not count calls in KV: the free plan’s 1,000 writes a day would run out on a busy day.
@@ -233,7 +233,7 @@ Four layers, fastest first. The first three run in about a minute on every push 
 | Function | Vitest with `@cloudflare/vitest-pool-workers` | The Workers runtime, locally | Each `/api` endpoint, with YouVersion calls mocked | Adds `X-YVP-App-Key`. Rejects a bad reference with `400`. Copies `Cache-Control` and `Vary`. Passes on `429` with `Retry-After`. Teacher endpoints refuse a missing or expired token. Ten wrong passcodes lock for 15 minutes |
 | End-to-end | Playwright | Real Chromium, Firefox and WebKit | The whole app, as in the acceptance checks | Below |
 
-Cloudflare recommends its Vitest integration for testing Pages Functions ([Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration)), and Preact Testing Library is a light wrapper around Preact’s own test utilities ([Preact docs](https://preactjs.com/guide/v10/preact-testing-library)).
+Cloudflare recommends its Vitest integration for testing Workers ([Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration)), and Preact Testing Library is a light wrapper around Preact’s own test utilities ([Preact docs](https://preactjs.com/guide/v10/preact-testing-library)).
 
 **Targets.** Every interactive component has component tests. Unit and function tests cover at least 80% of the lines in `src/shared`, the book logic and `functions/`. Like the end-to-end tests, all test data is made-up verse text (BR-8).
 
@@ -243,7 +243,7 @@ Cloudflare recommends its Vitest integration for testing Pages Functions ([Vites
 2. Run the unit, component and function tests with Vitest. On failure, stop.
 3. Install Playwright’s browsers and run the end-to-end suite in 5 projects: Chromium, Firefox, WebKit, an emulated phone and an emulated tablet (CI-4).
 4. On failure, upload the Playwright report with screenshots, kept 7 days (CI-8). Stop.
-5. On `main` only: deploy with `wrangler pages deploy`, using a Cloudflare API token stored as a GitHub secret (CI-7).
+5. On `main` only: deploy with `wrangler deploy`, using a Cloudflare API token stored as a GitHub secret (CI-7).
 6. Run the smoke tests against the live site (below). On failure, roll back to the previous deployment (CI-6).
 
 ### Smoke tests
@@ -262,7 +262,7 @@ A short Playwright file, `e2e/smoke.spec.ts`, checks the real live site with the
 
 **When they run.**
 
-1. After every deploy, as step 6 of the pipeline. If any check fails, the pipeline rolls the site back to the previous deployment, which Cloudflare Pages keeps, and the run fails so GitHub emails the maintainer.
+1. After every deploy, as step 6 of the pipeline. If any check fails, the pipeline rolls the site back to the previous deployment, which Cloudflare Workers keeps, and the run fails so GitHub emails the maintainer.
 2. Every morning at 07:00 UK time from a scheduled GitHub Actions run, without deploying. This catches problems that start outside the app, such as a YouVersion outage or an expired key, before a lesson.
 3. By hand from the Actions tab before each lesson, if wanted.
 
@@ -296,20 +296,28 @@ The GitHub repository holds the code, the page map and `wrangler.toml` with Clou
 
 ## Delivery plan
 
-![Chart: Version 1 is ready the day before the first lesson (delivery plan · 20 December 2026 to 9 January 2027)](images/chart-fa03a1fa0f693f19.png)
+![Chart: A flickable Luke 15 is ready for the first lesson (delivery plan · 20 December 2026 to 9 January 2027)](images/chart-ea72bd6b4afa548c.png)
 
-+ Proposed plan, 20 December 2026 to 9 January 2027
-+ Dec 20 · Dec 27 · Jan 3
-+ Setup and function · Dec 20 to Dec 22
-+ Tests and pipeline · Dec 21 to Jan 7
-+ Page map and book view · Dec 22 to Dec 27
-+ Voice-over, zoom, links · Dec 28 to Jan 1
-+ Teacher tools, About · Jan 2 to Jan 5
-+ Meeting-call check · Jan 6 to Jan 7
-+ Final deploy · Jan 8
-+ First lesson (highlighted) · Jan 9
++ Learning plan, one session an evening, 28 December 2026 to 9 January 2027
++ Dec 28 · Jan 4
++ HTML, CSS, site live (done) · Dec 28
++ JavaScript basics · Dec 29 to Dec 30
++ Turning pages · Dec 31 to Jan 3
++ Page-turn animation · Jan 4 to Jan 5
++ More of Luke, contents · Jan 6
++ Fixes, meeting-call check · Jan 7 to Jan 8
++ First lesson · Jan 9
 
-The book view and voice-over come first, because the first lesson can run on those alone. Tests start on day two and grow alongside each feature; the manual check on Meet, Zoom and Teams (AC-13) closes the work before the final deploy on 8 January.
+The teacher is building the app while learning to code, so it grows in stages, each usable in lessons. For 9 January the goal is a flickable book of Luke 15 in plain HTML, CSS and JavaScript, using public-domain text from the World English Bible. Keep a printed Bible or the YouVersion app ready as a backup for that lesson.
+
+**After the first lesson, in order:**
+
+1. **Real Bible and voice-over.** Add the Worker script, switch to the EasyEnglish Bible from YouVersion, and play recorded audio with verse highlighting.
+2. **Solid foundations.** Move to TypeScript and Vite, add unit tests with Vitest, then Playwright, smoke tests and the GitHub Actions pipeline.
+3. **The full book.** Page map, book tabs, contents for all 66 books, zoom and links.
+4. **Teacher tools.** Passcode, search, go to page and the link between tabs. Preact comes in here, when the app has enough screens to need components.
+
+At a few hours a week, stages 1 and 2 should be ready around Easter 2027. The technology choices above describe the finished app, not the first lesson.
 
 ## Risks and items to confirm
 

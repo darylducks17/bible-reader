@@ -1,4 +1,6 @@
-# online bible reader: requirements
+# bible reader: requirements
+
+20 Dec 2026
 
 ## Purpose and goals
 
@@ -8,7 +10,7 @@ From January 2027, Sunday school teachers running online sessions need a Bible t
 
 **Setting.** Anyone with the link can open the app on their own device: laptop, tablet or phone. In online Sunday school sessions on Google Meet, Zoom, Microsoft Teams or a similar platform, the teacher shares the book’s browser tab or window with its sound. Pupils follow on the shared screen or on their own device, and read aloud when asked.
 
-**Deadline.** Version 1 shall be live before the first lesson on 9 Jan 2027.
+**Deadline.** A first stage (a flickable Luke 15 in plain HTML, CSS and JavaScript) shall be live before the first lesson on 9 Jan 2027.
 
 ### Users
 
@@ -40,7 +42,7 @@ These are fixed by law, licensing or safeguarding, not preference. Designers sho
 | C-2 | The app shall carry no ads, fees, subscriptions or in-app purchases. | Free API licences apply only to non-commercial use. Revenue of any kind triggers paid licensing ([API.Bible express licensing](https://care.api.bible/article/385-how-to-use-an-express-license)). |
 | C-3 | The app shall display the copyright and attribution notice required by the chosen translation. | Licence condition of copyrighted translations. |
 | C-4 | The app shall collect no personal data from pupils (no pupil accounts, names, voice recordings or chat logs). | Users are children in the UK. UK GDPR and the ICO Children’s Code apply to online services likely to be used by children. Collecting nothing removes most of that burden. |
-| C-7 | The app shall consist of static files plus one small serverless function that adds the Bible API key to requests, and shall stay within Cloudflare’s free plan. | It is hosted on Cloudflare Pages. Requests for static files are free and unlimited. The function runs on the Workers Free plan, which allows 100,000 requests a day, resetting at midnight UTC. Paid plans start at $5 USD a month if ever needed. Source: Cloudflare Workers and Pages docs (developers.cloudflare.com). |
+| C-7 | The app shall consist of static files plus one small serverless function that adds the Bible API key to requests, and shall stay within Cloudflare’s free plan. | It is hosted on Cloudflare Workers, with the site served as static assets. Requests for static files are free and unlimited. The function runs on the Workers Free plan, which allows 100,000 requests a day, resetting at midnight UTC. Paid plans start at $5 USD a month if ever needed. Source: Cloudflare Workers and Pages docs (developers.cloudflare.com). |
 
 ### Bible translation
 
@@ -192,16 +194,17 @@ Every change is tested automatically with Playwright and reaches the live site o
 
 | ID | Requirement | Goal |
 | --- | --- | --- |
-| CI-1 | When code is pushed to the repository, the pipeline shall build the app and run the Playwright test suite. | G-5 |
-| CI-2 | When all tests pass on the main branch, the pipeline shall deploy the app to Cloudflare Pages. When any test fails, it shall not deploy. | G-5 |
+| CI-1 | When code is pushed to the repository, the pipeline shall build the app and run the unit, component and function tests, then the Playwright end-to-end tests. If any test fails, it shall stop. | G-5 |
+| CI-2 | When all tests pass on the main branch, the pipeline shall deploy the app to Cloudflare Workers. When any test fails, it shall not deploy. | G-5 |
 | CI-3 | The Playwright suite shall automate acceptance checks AC-1 to AC-8, AC-11 and AC-12. AC-13 (a live meeting call) stays a manual check. | G-1 to G-5 |
 | CI-4 | The suite shall run in Chromium, Firefox and WebKit, and in at least one emulated phone and one emulated tablet, matching the browsers in FR-34. | G-5 |
 | CI-5 | Tests shall use recorded API responses rather than calling the Bible API on every run, so test runs do not use the API allowance or store Bible text (BR-8). | G-5 |
-| CI-6 | The pipeline should run a short smoke test against the live site and the real Bible API after each deploy. | G-5 |
+| CI-6 | The pipeline shall run smoke tests against the live site and the real Bible API after each deploy and every morning at 07:00 UK time. When a smoke test fails after a deploy, it shall roll the site back to the previous version. | G-5 |
 | CI-7 | The Bible API key and the teacher passcode shall be stored as secrets in Cloudflare and the pipeline, never in the repository. | G-5 |
 | CI-8 | When a test fails, the pipeline shall keep the Playwright report, with screenshots, for at least 7 days. | G-5 |
 | CI-9 | The repository shall include a README explaining how to run the app and tests locally, set the secrets, and deploy, so another person could take over maintenance. | G-5 |
 | CI-10 | The repository and the Cloudflare settings shall be backed up, so the app can be rebuilt from scratch within one hour if the live site is lost. | G-5 |
+| CI-11 | Every interactive component shall have component tests, and unit and function tests shall cover at least 80% of the lines in the app’s logic and the Worker script. | G-5 |
 
 ## Acceptance criteria
 
@@ -222,6 +225,10 @@ Each check below must pass before release. Requirements without a listed check p
 | AC-13 | NFR-11, NFR-15 | In a test call on each of Google Meet, Zoom and Microsoft Teams, share the book with sound and play a page. A second participant can read the text at 100% zoom and hears the voice-over clearly. |
 | AC-14 | FR-62, FR-63 | Open a page in Luke. Tabs Gen–Ex to Luke sit on the left edge with Luke marked, the rest on the right. Pressing Rev opens the page where Revelation starts. No arrow buttons are shown; dragging the bottom-right corner turns the page. |
 
+## Open questions
+
+No open questions remain for version 1. Sources for the YouVersion answers: [caching guide](https://developers.youversion.com/guides/caching) and [API schemas](https://developers.youversion.com/api/~schemas).
+
 ### Decisions
 
 | ID | Decision | Affects |
@@ -234,13 +241,14 @@ Each check below must pass before release. Requirements without a listed check p
 | D-6 | The voice-over uses the translation’s recorded audio, with a synthetic voice as fallback. | FR-40 |
 | D-7 | Illustrations come from free-licensed sets such as Sweet Publishing or CommonToAll, not the Good News Bible. | C-5, FR-20, FR-41 |
 | D-8 | Sessions can run on any meeting platform that shares a browser tab or window with sound. Anyone with the link can also open the app on their own device. | FR-33 to FR-39, NFR-15 |
-| D-9 | The teacher hosts and maintains the app on Cloudflare Pages (free plan), deployed from a personal GitHub repository. | C-7, NFR-12, NFR-13, BR-7 |
+| D-9 | The teacher hosts and maintains the app on Cloudflare Workers (free plan), deployed from a personal GitHub repository. | C-7, NFR-12, NFR-13, BR-7 |
 | D-10 | Well-known stories and popular verses get an illustration, placed as in the printed Good News Bible. | FR-20 |
 | D-11 | Partner churches have no rules on depicting God or Jesus. | BR-6 |
 | D-12 | Fewer than 10 teachers will use the app. | NFR-7, NFR-8 |
 | D-13 | YouVersion terms checked: caching follows each response’s max-age, with no bulk download or permanent storage; audio comes as HLS or MP3, with verse timings where the recording has them. | FR-15, FR-43, BR-8 |
 | D-14 | Automated tests use Playwright. The pipeline runs on GitHub Actions from a public repository, where standard runners are free. Jenkins remains an option for learning, but needs a computer of the teacher’s own to run on. | CI-1 to CI-8 |
 | D-15 | From the screen designs: book tabs on the page edges, no arrow buttons (page corners turn pages), and one text size in version 1. | FR-2, FR-8, FR-43, FR-62, FR-63, BR-4 |
+| D-16 | Hosting uses Cloudflare Workers with static assets instead of Cloudflare Pages, as Cloudflare now recommends for new projects. Static files stay free and unlimited, and the function keeps the same free allowance. Live at bible-reader.darylducks17.workers.dev. | C-7, CI-2, D-9 |
 
 ## Version 2
 
