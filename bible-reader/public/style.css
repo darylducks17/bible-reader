@@ -84,4 +84,7 @@ sup {
         border-right: none;
         border-bottom: 1px solid #E4DAC4;
     }
+    .page-number {
+        text-align: right;
+    }
 }

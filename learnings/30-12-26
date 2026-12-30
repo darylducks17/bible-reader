@@ -10,6 +10,14 @@
 - **Called `showSpread(1)` when the page loads.** *Why:* the first spread then comes from the data too, not from the hand-typed HTML.
 - **Stopped the book at both ends.** Back only works when the page is above 1, and forward only works when the page is below `pages.length - 1`. *Why:* without that guard, clicking past the end crashed the app.
 - **Tidied up.** I commented out the practice code, gave variables clearer names, and made both sides of the function read the same way. *Why:* the file is easier to read when it only holds the app.
+- **Put the verse text into the data.** Each page object now has a `heading` (pages 1–3 only) and a `verses` array of `{number, text}` objects. All 32 verses of Luke 15 are in, from the World English Bible. *Why:* JavaScript can only swap the text over if the text lives in the data.
+- **Wrote `buildPageText(page)`.** It loops over a page’s verses and **returns** the HTML: an optional `<h2>`, then one `<p>` with the verses running on, each with a small red number. *Why:* it works something out without touching the screen, so it will copy straight into Preact and is easy to test later.
+- **Put the text on screen with `innerHTML`.** I found each page’s `.text` element once, and `showSpread` fills it with `buildPageText(left)` and `buildPageText(right)`. *Why:* now clicking turns the whole page, not just the headings.
+- **Emptied the HTML.** Each page keeps three empty boxes (running head, `.text`, page number), and the JavaScript fills them. *Why:* one copy of the text, in `pages`.
+- **Brought back the big red 15.** I added `chapter: 15` to page 1 and built a `<span class="chapter-number">` inside the paragraph. *Why:* it looks like a printed Bible again.
+- **Challenge: skipped the small 1.** Verse 1 has no small number, because the big chapter number takes its place. *Why:* that’s how a printed Bible does it, and every chapter starts at verse 1.
+- **Fixed the phone layout.** Both page numbers sit on the right when the pages are stacked. *Why:* one page under another shouldn’t have numbers jumping from side to side.
+- **Tidied the quote marks.** Speech uses “ … “, and speech inside speech uses ‘ … ‘. *Why:* children need to see who’s talking.
 
 ### Problems and how I fixed them
 
@@ -22,6 +30,17 @@
 | The right page number would show `[object Object]1` | `right + 1` added 1 to a whole object | Used `right.number` | An object isn’t a number: read the part you need with a dot |
 | The same name for two things (`leftRunningHead` for the element and for the text, `currentPageNumber` for the variable and a parameter) | Reusing names | Added `El` to element names and renamed the parameter `pageNumber` | One name, one thing |
 | The first spread seemed fine without `showSpread(1)` | The HTML already held the same text by hand | Added the call back, and tested by typing `XXX` into the HTML | One source of truth: the data, not the HTML |
+| Every verse was in its own paragraph | `<p>` and `</p>` were inside the loop | Moved them outside, around the whole thing | Anything inside a loop happens once per item |
+| `return heading` and code after it | `return` ends the function straight away, and `heading` didn’t exist | One `return` at the very end | Nothing after `return` runs |
+| `if (page.heading = true)` | A single `=` sets a value, so it overwrote the heading | `if (page.heading)` | `=` sets, `===` compares, and `if (thing)` checks it exists |
+| `return headingsHTML, versesHTML` lost the heading | A comma keeps only the last value | Joined everything into one piece of text with backticks | A function returns one thing |
+| `Cannot set properties of null (setting 'innerHTML')` | The HTML was commented out, so `querySelector` found nothing | Brought back the empty `.text` boxes | `null` means the selector found nothing, so check the HTML first |
+| “undefined” printed on pages 2–6 | The return used `${page.chapter}`, which doesn’t exist on those pages | Used `chapterHTML`, which is `""` there | `${}` turns `undefined` into the word “undefined” |
+| The 15 wasn’t red or big | `<span>` had no class, and the closing tag was `<span>` instead of `</span>` | Added `class="chapter-number"` and fixed the tag | A closing tag starts with `/` |
+| `verseNumberHTML is not defined` | It was made with `let` inside the loop, then used outside | Added the number to `versesHTML` inside the loop | **Scope:** `let` and `const` only exist inside their `{ }` |
+| `if (verse.number = 1)` | A single `=` again | `===` | Check every `if` for a lone `=` |
+| Space in the wrong place (“² The”) | The space was after the number, not before it | `  ${verseNumberHTML}${verse.text} ` | The number sits against its verse, with the space before it |
+| Right page number jumped to the right when stacked | `.page-right .page-number` right-aligns it | Set `.page-number` to the right in the media query, so both match | **Specificity:** a more specific selector beats a plainer one |
 
 ### Things I learned
 
@@ -45,9 +64,30 @@
   - Cloudflare serves a default one with only comments (no rules) when a site has none of its own.
   - It’s a request, not a lock.
 - **The plan:** the YouVersion API comes in the first stage after 9 Jan. Before then, loading a `.json` file with `fetch` is practice for the same skill.
+- **Nested data:**
+  - An object can hold an array, and an array can hold objects (`pages[1].verses[0].number`).
+  - Each `number` lives in its own object, so they don’t clash.
+- **Loops:** `for (const verse of page.verses) { … }` runs once per item, and `verse` holds each one in turn.
+- **Building text:** `+=` adds to the end, and starting with `""` gives an empty container to fill.
+- **`return`:**
+  - A function can hand back a result.
+  - It returns one thing and ends the function straight away.
+- **The empty-container pattern:** start with `""`, fill it only `if` something exists, and join it in. Used for the heading, the chapter number and the verse number.
+- **`innerHTML` and `textContent`:**
+  - `innerHTML` builds real elements from tags.
+  - Only use it with my own data, never with anything a visitor types.
+- **`null`:** what `querySelector` gives back when it finds nothing.
+- **Scope:** a `let` inside `{ }` only exists in there, and each loop round gets a fresh one.
+- **Comparing:** `===` asks “are these the same?” and gives `true` or `false`.
+- **Strings with quotes:** wrap text in `'…'` if it contains `"`, or use backticks or curly quotes.
+- **CSS specificity:** two classes beat one, and with equal specificity the later rule wins, so overrides go in the media query with the same selector.
+
 
 ### Questions to answer in my own words
 
 - **Why is the last position in an array `length - 1`?** Because array positions start from 0, while the length counts the way humans do, so the last position is always 1 less than the count.
 - **What does `undefined` mean, and what usually causes it?** Undefined means that the variable or position exists, but no value is stored there. It’s caused by a wrong position, a misspelt part of an object, or a variable that was never given a value.
 - **What’s the difference between defining a function and calling it?** Defining is creating what the function does, and calling it is running it.
+- **What’s the difference between a function that does something and one that returns something?** A function that does something just performs the action, and nothing comes back from it. When something is returned, the code that called the function gets to decide what to do with the result.
+- **Why did verseNumberHTML have to be added to versesHTML inside the loop?** Each verse has its own number, so each number has to be added with its verse.
+- **When is it safe to use innerHTML?** When it’s text that you’ve written in the file.
