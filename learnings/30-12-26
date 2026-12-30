@@ -1,0 +1,53 @@
+# bible-reader: learnings log
+
+30 Dec 2026
+
+### What I did and why
+
+- **Described Luke 15 as data.** I made a `const pages` array with one object per page (`number` and `runningHead`), six pages covering verses 1–32. *Why:* the app should get its facts from one place, not from text typed into the HTML.
+- **Wrote a `showSpread` function.** It takes the left page number, looks up the `left` and `right` page objects, and puts each running head and page number on screen with `textContent`. *Why:* one set of steps that can draw any spread, and that runs again on every click.
+- **Found the page elements once, at the top of the file.** `leftRunningHeadEl`, `leftPageNumberEl` and the two right-hand ones. *Why:* the elements never move, so there’s no need to search for them on every click.
+- **Called `showSpread(1)` when the page loads.** *Why:* the first spread then comes from the data too, not from the hand-typed HTML.
+- **Stopped the book at both ends.** Back only works when the page is above 1, and forward only works when the page is below `pages.length - 1`. *Why:* without that guard, clicking past the end crashed the app.
+- **Tidied up.** I commented out the practice code, gave variables clearer names, and made both sides of the function read the same way. *Why:* the file is easier to read when it only holds the app.
+
+### Problems and how I fixed them
+
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| Clicking did nothing on screen | I’d commented out the lines that change `currentPageNumber`, so it was always 1 | Put the `+ 2` and `- 2` lines back | Drawing the page and changing the number are two separate jobs, and both are needed |
+| `Uncaught TypeError: Cannot read properties of undefined (reading 'number')` | Forward from page 5 made the number 7, and `pages[6]` doesn’t exist | Guard forward with `if (currentPageNumber < pages.length - 1)` | `undefined` usually means the position is past the end of the array |
+| The number became 7 before the crash, so going back went to 5 | The number changed before anything checked it | Check first, then change | Never let the state move somewhere that doesn’t exist |
+| `if (currentPageNumber > 0)` didn’t guard anything | Every page number is greater than 0, so it was always true | Asked “is there another spread after this one?” instead | A condition that’s always true does nothing |
+| The right page number would show `[object Object]1` | `right + 1` added 1 to a whole object | Used `right.number` | An object isn’t a number: read the part you need with a dot |
+| The same name for two things (`leftRunningHead` for the element and for the text, `currentPageNumber` for the variable and a parameter) | Reusing names | Added `El` to element names and renamed the parameter `pageNumber` | One name, one thing |
+| The first spread seemed fine without `showSpread(1)` | The HTML already held the same text by hand | Added the call back, and tested by typing `XXX` into the HTML | One source of truth: the data, not the HTML |
+
+### Things I learned
+
+- **Arrays:**
+  - A list in `[ ]`. Positions start at 0, so page 3 is at `pages[2]`, and the rule is `pages[pageNumber - 1]`.
+  - `length` counts the items like a person would, so the last position is always `length - 1`.
+  - A position past the end gives `undefined`.
+- **Objects:** named parts in `{ }`, read with a dot (`left.runningHead`). An array of objects can describe a whole book.
+- **Functions:**
+  - A named set of steps, run whenever it’s called (`showSpread(1)`).
+  - A parameter is the value handed in, and its name only exists inside the function.
+  - Defining a function doesn’t run it. It only runs when it’s called.
+- **Errors:** “Cannot read properties of undefined” means I asked for a part (like `.number`) of something that doesn’t exist. The message names the file and line.
+- **Naming:**
+  - Variables start lower case.
+  - Element names end in `El`.
+  - A name should say what the thing is (a noun), not what to do with it.
+- **`textContent`** can take text or a number, with no backticks needed.
+- **robots.txt:**
+  - It’s a file of polite instructions for bots, at `/robots.txt`.
+  - Cloudflare serves a default one with only comments (no rules) when a site has none of its own.
+  - It’s a request, not a lock.
+- **The plan:** the YouVersion API comes in the first stage after 9 Jan. Before then, loading a `.json` file with `fetch` is practice for the same skill.
+
+### Questions to answer in my own words
+
+- **Why is the last position in an array `length - 1`?** Because array positions start from 0, while the length counts the way humans do, so the last position is always 1 less than the count.
+- **What does `undefined` mean, and what usually causes it?** Undefined means that the variable or position exists, but no value is stored there. It’s caused by a wrong position, a misspelt part of an object, or a variable that was never given a value.
+- **What’s the difference between defining a function and calling it?** Defining is creating what the function does, and calling it is running it.
