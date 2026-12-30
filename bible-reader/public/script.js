@@ -1,61 +1,7 @@
 //catch mistakes
 "use strict";
 
-//connecting script file
-//console.log("Bible reader script loaded");
-
-//variables
-//const book = "Luke";
-//let chapter = 15;
-let currentPageNumber = 1;
-
-//console.log(`${book} ${chapter}, page ${currentPageNumber}`);
-
-//finding things on the page
-const leftTextEl = document.querySelector(".page-left .text");
-const rightTextEl = document.querySelector(".page-right .text");
-const leftRunningHeadEl = document.querySelector(".page-left .running-head");
-const leftPageNumberEl = document.querySelector(".page-left .page-number");
-const rightRunningHeadEl = document.querySelector(".page-right .running-head");
-const rightPageNumberEl = document.querySelector(".page-right .page-number");
-
-//reacting to a click
-const rightPage = document.querySelector(".page-right");
-rightPage.addEventListener("click", () => {
-    //console.log("forward");
-    if (currentPageNumber < pages.length - 1) {
-        currentPageNumber = currentPageNumber + 2;
-    }    
-    //console.log(`page ${currentPageNumber}`);
-    showSpread(currentPageNumber);
-});
-
-const leftPage = document.querySelector(".page-left");
-leftPage.addEventListener("click", () => {
-    //console.log("back");
-    if (currentPageNumber > 1) {
-        currentPageNumber = currentPageNumber - 2;
-    }
-    //console.log(`page ${currentPageNumber}`);
-    showSpread(currentPageNumber);
-});
-
-//arrays (lists)
-/*const stories = ["the lost sheep", "the lost coin", "the lost son"];
-console.log(stories[0]);
-console.log(stories[1]);
-console.log(stories[2]);
-console.log(stories.length);
-
-//objects (things with named parts)
-const page = {
-    number: 1, 
-    runningHead: "Luke 15:1-7"
-};
-//console.log(page.runningHead);
-*/
-
-//array of objects (book as data)
+// ---- Data ----
 const pages = [
     {
         number: 1, 
@@ -131,21 +77,34 @@ const pages = [
         ]
     }   
 ];
-//console.log(pages.length);
-//console.log(pages[0].runningHead); 
-//console.log(pages[1].verses[0].number);
 
-//for loop runs the same steps once for each item in a list
-/*for (const verse of pages[0].verses) {
-    console.log(`${verse.number}  ${verse.text}`);
-}*/
+// ---- State ----
+let currentPageNumber = 1;
 
-//loop to build text
-/* let list = "";
-for (const verse of pages[0].verses) {
-    list += `<p><sup>${verse.number}</sup>${verse.text}</p>`;
-}
-console.log(list) */
+// ---- Page Elements ----
+const leftTextEl = document.querySelector(".page-left .text");
+const rightTextEl = document.querySelector(".page-right .text");
+const leftRunningHeadEl = document.querySelector(".page-left .running-head");
+const leftPageNumberEl = document.querySelector(".page-left .page-number");
+const rightRunningHeadEl = document.querySelector(".page-right .running-head");
+const rightPageNumberEl = document.querySelector(".page-right .page-number");
+const rightPageEl = document.querySelector(".page-right");
+const leftPageEl = document.querySelector(".page-left");
+
+// ---- Functions ----
+const goForward = () => {
+    if (currentPageNumber < pages.length - 1) {
+        currentPageNumber = currentPageNumber + 2;
+    }    
+    showSpread(currentPageNumber);
+};
+
+const goBack = () => {
+    if (currentPageNumber > 1) {
+        currentPageNumber = currentPageNumber - 2;
+    }
+    showSpread(currentPageNumber);
+};
 
 const buildPageText = (page) => {
     let headingsHTML = "";
@@ -167,11 +126,7 @@ const buildPageText = (page) => {
     }
     return (`${headingsHTML} <p>${chapterHTML} ${versesHTML}</p>`);
 };
-//const result = buildPageText(pages[3]);
-//console.log(result)
 
-
-//functions (reusable steps)
 const showSpread = (pageNumber) => {
     //left page
     const left = pages[pageNumber - 1];
@@ -181,17 +136,33 @@ const showSpread = (pageNumber) => {
     const right = pages[pageNumber];
     const rightPageNumber = right.number;
     const rightRunningHead = right.runningHead;
-    //left page heading and footer
+    //left page heading, text and footer
     leftRunningHeadEl.textContent = leftRunningHead;
     leftPageNumberEl.textContent = leftPageNumber;
     leftTextEl.innerHTML = buildPageText(left);
-    //right page heading and footer
+    //right page heading, text and footer
     rightRunningHeadEl.textContent = rightRunningHead;
     rightPageNumberEl.textContent = rightPageNumber;
     rightTextEl.innerHTML = buildPageText(right);
-    
-    //console.log(`left page: ${leftPageNumber}, ${leftRunningHead}, right page: ${rightPageNumber}, ${rightRunningHead}`);
 };
 
+// ---- Events ----
+
+//reacting to a click
+rightPageEl.addEventListener("click", goForward);
+leftPageEl.addEventListener("click", goBack);
+
+//reacting to key presses
+document.addEventListener("keydown", (event) => {
+    //console.log(event.key);
+    if (event.key === "ArrowRight") {
+        goForward();
+    } else if (event.key === "ArrowLeft") {
+        goBack();
+    }
+});
+
+// ---- Start ----
+
 // have to put this here so that the first spread shows up when the page loads when the HTML is gone
-showSpread(1);
+showSpread(currentPageNumber);

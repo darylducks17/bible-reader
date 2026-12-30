@@ -18,6 +18,11 @@
 - **Challenge: skipped the small 1.** Verse 1 has no small number, because the big chapter number takes its place. *Why:* that’s how a printed Bible does it, and every chapter starts at verse 1.
 - **Fixed the phone layout.** Both page numbers sit on the right when the pages are stacked. *Why:* one page under another shouldn’t have numbers jumping from side to side.
 - **Tidied the quote marks.** Speech uses “ … “, and speech inside speech uses ‘ … ‘. *Why:* children need to see who’s talking.
+- **Arranged `script.js` by job.** The order is strict mode, data, state, page elements, functions, events, start, each with a `// ---- Section ----` heading. I deleted the practice code, which is safe in this log and in Git. *Why:* someone reading top to bottom meets each thing before it’s used.
+- **Started the book from the state.** `showSpread(currentPageNumber)` instead of `showSpread(1)`. *Why:* one place decides where the book opens.
+- **Moved page turning into `goForward` and `goBack`.** Each checks whether it may move, changes `currentPageNumber` and calls `showSpread`. The click handlers are now one line each: `rightPageEl.addEventListener("click", goForward);`. *Why:* clicks, the keyboard and, later, page corners all use the same rules, with no copies to keep in step.
+- **Made the arrow keys turn pages.** One `keydown` listener on `document`: `ArrowRight` calls `goForward()` and `ArrowLeft` calls `goBack()`. *Why:* teachers can turn pages from the keyboard while sharing their screen.
+- **Left the up and down arrows alone.** *Why:* they scroll the page, which matters when the pages are stacked on a narrow screen.
 
 ### Problems and how I fixed them
 
@@ -41,6 +46,11 @@
 | `if (verse.number = 1)` | A single `=` again | `===` | Check every `if` for a lone `=` |
 | Space in the wrong place (“² The”) | The space was after the number, not before it | `  ${verseNumberHTML}${verse.text} ` | The number sits against its verse, with the space before it |
 | Right page number jumped to the right when stacked | `.page-right .page-number` right-aligns it | Set `.page-number` to the right in the media query, so both match | **Specificity:** a more specific selector beats a plainer one |
+| With `goForward()` in `addEventListener`, clicks did nothing | The `()` ran the function straight away while the file loaded, and `addEventListener` got its result: `undefined` | Hand over `goForward` with no `()` | `goForward` is the recipe, and `goForward()` means cook it now |
+| VS Code: `'event' is deprecated` | I named the bracket `goForward`, so `event` found an old built-in browser variable | Named the bracket `(event)` | The name in the brackets is my name for what the browser hands in |
+| Nothing showed when I pressed keys | I listened on the page sections, which can’t take keyboard focus | Listened on `document` | Key presses go to the focused element, and `document` hears them all |
+| Every key went forward, and it got stuck at pages 5/6 | `event.key === "ArrowRight" \|\| "ArrowDown"`: non-empty text on its own counts as true | Each side of `\|\|` has to be a full question: `event.key === … \|\| event.key === …` | `\|\|` joins two whole questions, not two answers |
+
 
 ### Things I learned
 
@@ -81,6 +91,16 @@
 - **Comparing:** `===` asks “are these the same?” and gives `true` or `false`.
 - **Strings with quotes:** wrap text in `'…'` if it contains `"`, or use backticks or curly quotes.
 - **CSS specificity:** two classes beat one, and with equal specificity the later rule wins, so overrides go in the media query with the same selector.
+- **Arranging code by job** makes a file easier to read than arranging it in the order I learned things. A tidy-up should never change what the app does.
+- **Handing over a function versus calling it:**
+  - `addEventListener("click", goForward)` gives the browser the function to run later.
+  - Inside a listener, `goForward()` runs it now.
+- **A function can use another one defined further down,** as long as it’s only called after the whole file has loaded.
+- **The event object:** the browser hands the listener an object with details. `event.key` names the key, such as `"ArrowRight"`, with exact spelling and capitals.
+- **Focus:** keyboard events go to the focused element, so `document` is the place to listen for page-wide keys.
+- **`||` means “or”** and joins two complete conditions.
+- **`if` / `else if`** picks one of several paths.
+- **Non-empty text counts as true** in an `if`, and empty text `""` counts as false. That’s also why `if (page.heading)` works.
 
 
 ### Questions to answer in my own words
@@ -91,3 +111,6 @@
 - **What’s the difference between a function that does something and one that returns something?** A function that does something just performs the action, and nothing comes back from it. When something is returned, the code that called the function gets to decide what to do with the result.
 - **Why did verseNumberHTML have to be added to versesHTML inside the loop?** Each verse has its own number, so each number has to be added with its verse.
 - **When is it safe to use innerHTML?** When it’s text that you’ve written in the file.
+- **Why do the click handlers use `goForward` with no brackets, but the key listener uses `goForward()`?** With brackets, turning the page doesn’t work, because the brackets mean the function starts straight away instead of waiting for the click. In the key listener, the key has already been pressed, so the function needs to happen straight away.
+- **Why listen for keys on `document` and not on the pages?** Key presses only go to the element that has focus. A section can’t take focus, so it never hears any keys, but the document hears every key on the page.
+- **Why is `if (event.key === "ArrowRight" || "ArrowDown")` always true?** Because the second half is text, not a question, and an if treats any non-empty text as true. “Or” only needs one side to be true, so the whole condition is always true.
