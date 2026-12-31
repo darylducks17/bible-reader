@@ -25,6 +25,13 @@
 - **Wrote `lastStartPage()` and `pageStep()`.** Narrow gives `pages.length` and 1, and wide gives `pages.length - 1` and 2. `goForward`, `goBack` and `showSpread` use them. *Why:* the end of the book and the step size now depend on the screen, and each is worked out in one place.
 - **Skipped the right page when there isn’t one.** In `showSpread`, `if (right) { … }` wraps everything that reads `right.`, while `cornerNextEl.hidden` stays outside it. *Why:* on a phone, page 6 has no page 7, so `pages[6]` is `undefined`.
 - **Handled rotating and resizing.** `narrowQuery.addEventListener("change", …)` takes 1 off an even page when the screen becomes wide, then always calls `showSpread`. *Why:* a spread needs an odd left page, and the corners change with the screen size.
+- **Moved Luke 15 into `public/luke-15.json`.** `script.js` now holds only code, starting with `let pages = [];`. *Why:* the YouVersion API will send data as JSON, so the app should already work that way.
+- **Ran a local server with `npx wrangler dev`.** I opened the site at `http://localhost:8787`. *Why:* browsers block `fetch` from `file://` pages.
+- **Wrote `loadPages()`.** It is an `async` function: `await fetch("luke-15.json")`, a check of `response.ok`, then `await response.json()`. *Why:* loading takes time, so the code has to wait for the file and then for it to be read as data.
+- **Wrote `start()`.** `pages = await loadPages();` comes before `showSpread(currentPageNumber);`, inside `try`. If anything fails, `catch` puts “Sorry, the book couldn’t be loaded!” into the left page. *Why:* on school Wi-Fi a failed load shouldn’t leave a blank book.
+- **Added a “Loading…” message.** It goes in the left page’s `.text` in the HTML, and `showSpread` replaces it. *Why:* on a slow connection, children see that something is happening.
+- **Hid the corners until the book loads.** The `hidden` attribute is on both buttons in the HTML. *Why:* there’s nothing to turn to while loading or if loading fails, and `showSpread` shows the right ones once the book arrives.
+- **Guarded the resize listener.** `if (pages.length === 0) { return; }` is its first line. *Why:* after a failed load, resizing would call `showSpread` on an empty book and crash.
 
 
 ### Problems and how I fixed them
@@ -59,6 +66,14 @@
 | Widening on page 6 showed two page 6s and lost page 1 | Nothing redrew the book, the hidden right page kept old text, and an even left page breaks the spread | The `change` listener: if wide and even, subtract 1, then `showSpread` | A screen change is an event too, and the state must stay valid for every layout |
 | The next corner stayed hidden after narrowing on 5/6 | `showSpread` only ran inside the `if` | Moved `showSpread` outside the `if` | The corners depend on screen size, so redraw on every change |
 | The query was typed twice in JavaScript | Copy and paste | `narrowQuery` stored once | One fact, one place |
+| JSON page 1 had `"number": "1"` | Quotes make it text, not a number | `"number": 1` | In JSON only keys and text get quotes, not numbers |
+| Single quotes, a verse split over two lines, keys without quotes | JavaScript habits | Double quotes only, one line per text, `\"` for quotes inside text | JSON is stricter than JavaScript |
+| `Missing entry-point to Worker script or to assets directory` | I ran `wrangler dev` in the outer `bible-reader` folder | `cd bible-reader` into the folder with `wrangler.jsonc` | Run tools from the folder that holds their config, and check with `ls` |
+| `await fetch(loadPages())` | Fetching twice, with the data passed as an address, and the result never stored | `pages = await loadPages();` | `loadPages` does the fetching, and `start` stores the result |
+| `pages = sync loadPages();` and an extra `await loadPages();` line | Wrong word, and a wasted load | One line with `await` | `await` waits for an `async` function’s result |
+| The error message never appeared | It went into a local `text` variable, then `text.textContent` | `leftTextEl.textContent = "…";` | Only elements have a `textContent` that shows on screen |
+| Both corners showed while loading | `showSpread` hadn’t run yet, so the HTML default was visible | `hidden` on the buttons in the HTML | Choose a sensible starting state in the HTML |
+
 
 ### Things I learned
 
@@ -91,6 +106,17 @@
 - **`%` is the remainder after dividing,** so `n % 2 === 0` means `n` is even.
 - **Keep the state valid:** when the layout changes, check the state still makes sense, and redraw.
 - **Test by trying odd things,** like resizing in the middle of the book. That’s how I found the two page 6s.
+- **JSON** is the text format APIs use. Keys and text go in double quotes, numbers stay bare, and there are no comments, no trailing commas and no line breaks inside text. `\"` puts a quote inside text.
+- **A local server** (`npx wrangler dev`) serves the site at `http://localhost`, like a real website. Press Ctrl+C to stop it.
+- **`fetch(address)`** returns a promise. `await` waits for it, and `response.json()` turns the text into objects (another `await`).
+- **`async` and `await`:** `await` only works inside an `async` function, and an `async` function gives back a promise, so its caller uses `await` too.
+- **`response.ok`** is `true` only when the file really arrived. A missing file (404) isn’t a network failure, so it needs checking.
+- **`throw new Error("…")`** stops and jumps to the nearest `catch`.
+- **`try` / `catch`:** try the risky steps, and say what to do instead if any of them fail.
+- **`!`** means “not”.
+- **`const` vs `let` again:** `pages` changes once, from empty to loaded, and even once needs `let`.
+- **`hidden` in HTML** is the starting version of `.hidden = true` in JavaScript.
+- **DevTools Network tab:** see each file load, and use throttling (Slow 3G) to test slow connections.
 
 ### Questions to answer in my own words
 
@@ -103,3 +129,6 @@
 - **Why does `lastStartPage()` need brackets in `currentPageNumber < lastStartPage()`, but `goForward` doesn’t in `addEventListener("click", goForward)`?** With the brackets, the function is used straight away and gives its result. Without the brackets, it’s handed over to be used later.
 - **Why must `cornerNextEl.hidden` be outside the `if (right)` block?** Because it has to be hidden on every last page. On a phone’s last page there’s no right page, so inside the if it would never run there. It also has to run on every other page, to show the corner again.
 - **Why does a wide spread need an odd left page?** Otherwise there will be one left over. The pages pair up as 1/2, 3/4 and 5/6. Starting on an even page gives 2/3, 4/5 and 6 with nothing, and going back from 2 in steps of 2 skips page 1.
+- **Why does `loadPages` need two `await`s?** The first waits for the file to arrive. The second waits for its text to be read and turned into JavaScript objects. Putting it on the website is a separate job, done by `showSpread`.
+- **Why check `response.ok` when `try` / `catch` is already there?** To catch silent errors. `fetch` only fails when the network is down. A missing file (404) still “arrives” as a response, just with `ok` set to false, so I throw an error myself to send it to the `catch`.
+- **What does the `hidden` attribute in the HTML do for both the loading and the failure cases?** It hides the corners from the start. While loading, they stay hidden until `showSpread` shows the right ones. If loading fails, `showSpread` never runs, so they stay hidden with no extra code.
