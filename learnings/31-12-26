@@ -17,6 +17,9 @@
 - **Respected reduced motion.** `@media (prefers-reduced-motion: reduce)` turns the transitions off. *Why:* some people find movement uncomfortable or distracting.
 - **Tidied the CSS.** One rule sets the transition for all three elements, and one rule fades them. *Why:* the fade speed lives in one place.
 - **Put both page corners at the bottom on phones.** In the media query, `.page` is `position: static` and `.book` is `position: relative`, so the corners are measured from the whole book. *Why:* the back fold sat on the line between the stacked pages, where it looked like the top corner of the next page.
+- **Put the six fading elements in an array.** `const fadeEls = [rightTextEl, leftTextEl, …];` sits in Page Elements, after the `...El` lines. *Why:* one list of what fades, so adding another element means changing one line.
+- **Replaced 12 lines with two loops.** In `turnPage`, `for (const el of fadeEls) { el.classList.add("fading"); }`, and the same with `remove` inside the timeout. *Why:* shorter, and the add and remove can’t get out of step.
+
 
 ### Problems and how I fixed them
 
@@ -38,6 +41,9 @@
 | The flag was never set to `true` | A line was missing | `true` at the start of a turn, `false` at the end | A flag needs setting **and** resetting |
 | Two fast clicks jumped from 1/2 to 5/6 | The number changed before `turnPage` checked the flag, and the timer read the new number | Moved the check to the top of `goForward` and `goBack` | Guard clause: check before changing anything |
 | Reduced motion only stopped the text fading | The rule only listed `.text` | Listed all three selectors | One rule can cover several selectors, separated by commas |
+| Loop items named `fade` and `fadeout` | The names described the effect, not the thing | Named both `el` | Name a loop item after what it is (an element) |
+| I thought the array had to come after the `...El` lines because the variables would hold the class | Misunderstanding | Moving the array above them gives “Cannot access ‘rightTextEl’ before initialization” | A variable must be created before a line uses it. The array uses the variables straight away, while a function only uses them when called |
+
 
 ### Things I learned
 

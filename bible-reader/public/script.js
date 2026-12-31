@@ -91,6 +91,7 @@ const rightRunningHeadEl = document.querySelector(".page-right .running-head");
 const rightPageNumberEl = document.querySelector(".page-right .page-number");
 const cornerNextEl = document.querySelector(".corner-next");
 const cornerPrevEl = document.querySelector(".corner-prev");
+const fadeEls = [rightTextEl, leftTextEl, rightPageNumberEl, leftPageNumberEl, leftRunningHeadEl, rightRunningHeadEl];
 
 // ---- Functions ----
 const goForward = () => {
@@ -135,21 +136,15 @@ const buildPageText = (page) => {
 };
 
 const turnPage = () => {
-    rightTextEl.classList.add("fading");
-    leftTextEl.classList.add("fading"); 
-    rightPageNumberEl.classList.add("fading");
-    leftPageNumberEl.classList.add("fading");
-    leftRunningHeadEl.classList.add("fading");
-    rightRunningHeadEl.classList.add("fading");
+    for (const el of fadeEls) {
+        el.classList.add("fading");
+    }
     isTurning = true;
     setTimeout(() => {
         showSpread(currentPageNumber);
-        rightTextEl.classList.remove("fading");
-        leftTextEl.classList.remove("fading");
-        rightPageNumberEl.classList.remove("fading");
-        leftPageNumberEl.classList.remove("fading");
-        leftRunningHeadEl.classList.remove("fading");
-        rightRunningHeadEl.classList.remove("fading");
+        for (const el of fadeEls) {
+            el.classList.remove("fading");
+        }
         isTurning = false;
     }, 400); 
 };
