@@ -1,0 +1,47 @@
+# bible-reader: learnings log
+
+30 Dec 2026
+
+### What I did and why
+
+- **Added a corner button to each page.** In the HTML: `<button class="corner corner-prev" aria-label="Go back">` on the left page and `corner-next` on the right page. *Why:* clicking anywhere on a page caused accidental turns, and nothing showed children where to tap (FR-63).
+- **Pinned the corners with CSS positioning.** `.page` has `position: relative`, and `.corner` has `position: absolute`, a size of 44px by 44px, and `bottom` plus `left` or `right` set to 0. *Why:* 44px is the recommended smallest size for a finger to tap.
+- **Drew the folds with gradients.** `linear-gradient(to top left, #E4DAC4 50%, transparent 50%)` gives a triangle in the bottom-right corner, and `to top right` gives one in the bottom-left. Each corner has a different shadow, on purpose. *Why:* it looks like the corner of a real page.
+- **Styled the keyboard focus.** `.corner:focus-visible { outline: 2px solid #A3302A; }` *Why:* keyboard users can see which corner is selected, in the book’s red, and it doesn’t flash after mouse clicks.
+- **Gave the phone view more room at the bottom.** `padding-bottom: 50px` in the media query. *Why:* the corner was covering the right page’s number.
+- **Moved the click listeners to the corners.** `cornerNextEl.addEventListener("click", goForward);` and the same for back. *Why:* clicking the text no longer turns the page, while the arrow keys still work because they call the same functions.
+- **Hid the corners at the ends.** In `showSpread`: `cornerPrevEl.hidden = pageNumber === 1;` and `cornerNextEl.hidden = pageNumber >= pages.length - 1;`. *Why:* there’s no corner to click where there’s nowhere to go.
+
+### Problems and how I fixed them
+
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| The corner labels were swapped | Copy and paste | The left page says back and the right page says forward | Screen readers read labels aloud, so a wrong label misleads a blind pupil |
+| The corner covered page 2’s number on a phone | `position: absolute` takes the corner out of the flow, so nothing moves out of its way | More bottom padding in the media query | Absolute elements overlap other content |
+| `padding-bottom: 500px` seemed to do nothing | The browser still had the old CSS | Hard refresh, and check in DevTools | When CSS doesn’t change anything, check it’s really loaded |
+| `padding-bottom: 20%` would be huge on a tablet | Percentage padding is measured from the **width** | Used `50px` | A fixed-size thing needs a fixed-size gap |
+| `box-shadow` shadowed the whole square, not just the triangle | `box-shadow` follows the element’s rectangle | `filter: drop-shadow()` follows the visible shape (I kept both styles on purpose) | Choose the shadow tool by the shape you want |
+| No shadow at all with `drop-shadow(1px 1px blur …)` | `blur` was a placeholder, not a value, so the whole line was ignored | Used `2px` | CSS fails silently, and DevTools shows invalid lines with a warning icon |
+| The next corner showed only on the last spread | `hidden` was set to “can I go forward?” (`<`) | The opposite question, `>=` | `hidden = true` hides, so the question must be “should it be hidden?” |
+| The corners followed `currentPageNumber` instead of the value handed in | Mixing the state with the parameter | Used `pageNumber` throughout `showSpread` | A function should follow the value it’s given |
+
+### Things I learned
+
+- **`<button>`** is the right element for anything that’s clicked. It gets Tab, Enter and Space, screen-reader support and tapping for free.
+- **`aria-label`** names a button that has no visible words.
+- **`position: absolute`** pins an element to an exact spot, measured from the nearest parent with `position: relative`. Without that parent, it’s measured from the whole window.
+- **`linear-gradient`** with two colours stopping at the same point gives a sharp edge, which is how to draw a triangle.
+- **`:focus-visible`** styles focus for keyboard users only. Never remove the focus outline; restyle it.
+- **`box-shadow` versus `filter: drop-shadow()`:**
+  - `box-shadow` follows the rectangle.
+  - `drop-shadow` follows the visible shape.
+  - With `inset`, the shadow goes inside the element.
+- **Percentage padding** is measured from the width, even for top and bottom.
+- **`element.hidden`** set to `true` hides the element and `false` shows it, and a comparison can be used directly as the value.
+- **Comments for deliberate oddities:** if something looks like a mistake but isn’t, say so in a comment.
+
+### Questions to answer in my own words
+
+- **Why is a `<button>` better than making a `<div>` clickable?** A button already does the job, so it’s better to use that than reinvent the wheel. It gives you, for free: Tab to reach it and Enter or Space to press it, screen readers announcing it as a button, and phones treating it as something to tap. A clickable div needs all of that added by hand.
+- **What does `position: relative` on `.page` do for the corners?** The corners are measured from the page section. Without it, they’re measured from the whole browser window instead.
+- **Why does `cornerNextEl.hidden` use `>=` when `goForward` uses `<`?** It asks “is this the last spread?” hidden = true makes the corner hidden, and you only want to hide the next corner on the last spread, which is the opposite of “can I go forward?”

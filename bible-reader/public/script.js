@@ -88,8 +88,8 @@ const leftRunningHeadEl = document.querySelector(".page-left .running-head");
 const leftPageNumberEl = document.querySelector(".page-left .page-number");
 const rightRunningHeadEl = document.querySelector(".page-right .running-head");
 const rightPageNumberEl = document.querySelector(".page-right .page-number");
-const rightPageEl = document.querySelector(".page-right");
-const leftPageEl = document.querySelector(".page-left");
+const cornerNextEl = document.querySelector(".corner-next");
+const cornerPrevEl = document.querySelector(".corner-prev");
 
 // ---- Functions ----
 const goForward = () => {
@@ -140,17 +140,18 @@ const showSpread = (pageNumber) => {
     leftRunningHeadEl.textContent = leftRunningHead;
     leftPageNumberEl.textContent = leftPageNumber;
     leftTextEl.innerHTML = buildPageText(left);
+    cornerPrevEl.hidden = pageNumber === 1;
     //right page heading, text and footer
     rightRunningHeadEl.textContent = rightRunningHead;
     rightPageNumberEl.textContent = rightPageNumber;
     rightTextEl.innerHTML = buildPageText(right);
+    cornerNextEl.hidden  = (pageNumber >= pages.length - 1);
 };
 
 // ---- Events ----
-
 //reacting to a click
-rightPageEl.addEventListener("click", goForward);
-leftPageEl.addEventListener("click", goBack);
+cornerNextEl.addEventListener("click", goForward);
+cornerPrevEl.addEventListener("click", goBack);
 
 //reacting to key presses
 document.addEventListener("keydown", (event) => {
@@ -163,6 +164,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 // ---- Start ----
-
 // have to put this here so that the first spread shows up when the page loads when the HTML is gone
 showSpread(currentPageNumber);
