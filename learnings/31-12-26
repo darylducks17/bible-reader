@@ -11,6 +11,12 @@
 - **Gave the phone view more room at the bottom.** `padding-bottom: 50px` in the media query. *Why:* the corner was covering the right page’s number.
 - **Moved the click listeners to the corners.** `cornerNextEl.addEventListener("click", goForward);` and the same for back. *Why:* clicking the text no longer turns the page, while the arrow keys still work because they call the same functions.
 - **Hid the corners at the ends.** In `showSpread`: `cornerPrevEl.hidden = pageNumber === 1;` and `cornerNextEl.hidden = pageNumber >= pages.length - 1;`. *Why:* there’s no corner to click where there’s nowhere to go.
+- **Faded the page when turning.** The text, running heads and page numbers fade out, the new spread goes in while they’re invisible, then they fade back in. CSS has `transition: opacity 0.4s` and a `.fading` class with `opacity: 0`. In JavaScript, a new `turnPage()` adds the class, waits 400ms with `setTimeout`, calls `showSpread`, then removes the class. *Why:* an instant swap is easy to miss, especially for children watching a shared screen.
+- **Turned pages only when they really change.** `turnPage()` is called inside the `if` in `goForward` and `goBack`. *Why:* otherwise the page blinked at the ends of the book.
+- **Ignored clicks during a turn.** A new state flag, `isTurning`, is set to `true` when a turn starts and `false` when it ends. `goForward` and `goBack` `return` straight away if it’s true. *Why:* fast clicks tangled the fades and skipped spreads.
+- **Respected reduced motion.** `@media (prefers-reduced-motion: reduce)` turns the transitions off. *Why:* some people find movement uncomfortable or distracting.
+- **Tidied the CSS.** One rule sets the transition for all three elements, and one rule fades them. *Why:* the fade speed lives in one place.
+- **Put both page corners at the bottom on phones.** In the media query, `.page` is `position: static` and `.book` is `position: relative`, so the corners are measured from the whole book. *Why:* the back fold sat on the line between the stacked pages, where it looked like the top corner of the next page.
 
 ### Problems and how I fixed them
 
@@ -24,6 +30,14 @@
 | No shadow at all with `drop-shadow(1px 1px blur …)` | `blur` was a placeholder, not a value, so the whole line was ignored | Used `2px` | CSS fails silently, and DevTools shows invalid lines with a warning icon |
 | The next corner showed only on the last spread | `hidden` was set to “can I go forward?” (`<`) | The opposite question, `>=` | `hidden = true` hides, so the question must be “should it be hidden?” |
 | The corners followed `currentPageNumber` instead of the value handed in | Mixing the state with the parameter | Used `pageNumber` throughout `showSpread` | A function should follow the value it’s given |
+| Nothing faded in DevTools | CSS said `.faded`, but I added `fading` | Used one name, `fading`, everywhere | Class names must match exactly between CSS, HTML and JavaScript |
+| `setTimeout(textEl.classList.add("fading"))` | `textEl` didn’t exist, the call ran straight away, and there was no time | `setTimeout(() => { … }, 400)` | `setTimeout` needs a function to run later and a delay in milliseconds |
+| The new text appeared first, then faded out and in | `showSpread` ran “now”, before the fade | Moved `showSpread` inside the timeout | `setTimeout` doesn’t pause: only the code inside it runs later |
+| The page blinked at the ends of the book | `turnPage()` ran even when the `if` said no | Moved `turnPage()` inside the `if` | Only start an effect when something really changes |
+| `if (isTurning = true)` stopped every turn | A single `=` sets the value | `if (isTurning === true)`, or just `if (isTurning)` | Check every `if` for a lone `=` |
+| The flag was never set to `true` | A line was missing | `true` at the start of a turn, `false` at the end | A flag needs setting **and** resetting |
+| Two fast clicks jumped from 1/2 to 5/6 | The number changed before `turnPage` checked the flag, and the timer read the new number | Moved the check to the top of `goForward` and `goBack` | Guard clause: check before changing anything |
+| Reduced motion only stopped the text fading | The rule only listed `.text` | Listed all three selectors | One rule can cover several selectors, separated by commas |
 
 ### Things I learned
 
@@ -39,9 +53,21 @@
 - **Percentage padding** is measured from the width, even for top and bottom.
 - **`element.hidden`** set to `true` hides the element and `false` shows it, and a comparison can be used directly as the value.
 - **Comments for deliberate oddities:** if something looks like a mistake but isn’t, say so in a comment.
+- **CSS transitions** animate a property’s change, such as opacity over 0.4 seconds, when a class is added or removed.
+- **`classList.add` and `classList.remove`** switch classes from JavaScript, and the variables in my script can be tried out in the console.
+- **`setTimeout(fn, ms)`** sets an alarm and carries on. Only the code inside its function runs later. 1000ms is 1 second.
+- **Keep timings in step:** the CSS `0.4s` and the JavaScript `400` must match.
+- **Guard clauses:** `if (not allowed) { return; }` at the very top of a function, so the rest only runs when it’s safe.
+- **Flags:** a `true`/`false` state variable that remembers something is happening.
+- **`prefers-reduced-motion`** is a media query for people who’ve asked their device for less motion.
+- **Selector lists:** `.a, .b, .c { … }` applies one rule to several selectors.
+- **`position: static`** is the normal value, so it isn’t a frame. Changing which element is the frame moves everything pinned to it.
 
 ### Questions to answer in my own words
 
 - **Why is a `<button>` better than making a `<div>` clickable?** A button already does the job, so it’s better to use that than reinvent the wheel. It gives you, for free: Tab to reach it and Enter or Space to press it, screen readers announcing it as a button, and phones treating it as something to tap. A clickable div needs all of that added by hand.
 - **What does `position: relative` on `.page` do for the corners?** The corners are measured from the page section. Without it, they’re measured from the whole browser window instead.
 - **Why does `cornerNextEl.hidden` use `>=` when `goForward` uses `<`?** It asks “is this the last spread?” hidden = true makes the corner hidden, and you only want to hide the next corner on the last spread, which is the opposite of “can I go forward?”
+- **Why did `showSpread` have to go inside the `setTimeout`?** `setTimeout` doesn’t pause the code: only what’s inside its function runs later. Outside it, `showSpread` ran straight away, so the new text appeared before the fade-out and readers saw the new page fade out and back in. Inside it, the old text fades out first, the new text goes in while the page is invisible, then it fades in.
+- **Why does the `isTurning` check go in `goForward` and `goBack`, not in `turnPage`?** `goForward` and `goBack` change `currentPageNumber` before `turnPage` runs. If the check was in `turnPage`, a click mid-turn would still change the number and only skip the fade, so the timer would then show the wrong spread (1/2 jumped to 5/6). Checking first stops the number changing at all.
+- **How did changing the frame from `.page` to `.book` move both corners to the bottom on phones?** An absolutely positioned element is measured from its nearest parent with `position: relative`. When each page was the frame, the back corner sat at the bottom of the top page. With `.page` set to `static` and `.book` set to `relative`, both corners are measured from the whole book, so `bottom: 0` puts them both at the very bottom.

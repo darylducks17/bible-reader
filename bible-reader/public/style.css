@@ -39,6 +39,15 @@ body {
     text-align: justify;
 }
 
+.text, .running-head, .page-number {
+    opacity: 1;
+    transition: opacity 0.4s;
+}
+
+.text.fading, .running-head.fading, .page-number.fading {
+    opacity: 0;
+}
+
 .text h2 {
     font-size: 17px;
     font-weight: normal;
@@ -104,17 +113,24 @@ sup {
     .book {
         grid-template-columns: 1fr;
         margin: 0 auto;
+        position: relative;
     }
     .page {
         padding: 24px 20px;
         padding-bottom: 50px;
         min-height: auto;
+        position: static;
     }
     .page-left {
         border-right: none;
-        border-bottom: 1px solid #E4DAC4;
     }
     .page-number {
         text-align: right;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .text, .page-number, .running-head {
+        transition: none;
     }
 }

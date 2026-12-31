@@ -80,6 +80,7 @@ const pages = [
 
 // ---- State ----
 let currentPageNumber = 1;
+let isTurning = false;
 
 // ---- Page Elements ----
 const leftTextEl = document.querySelector(".page-left .text");
@@ -93,17 +94,23 @@ const cornerPrevEl = document.querySelector(".corner-prev");
 
 // ---- Functions ----
 const goForward = () => {
+    if (isTurning === true) {
+        return;
+    } 
     if (currentPageNumber < pages.length - 1) {
         currentPageNumber = currentPageNumber + 2;
-    }    
-    showSpread(currentPageNumber);
+        turnPage();
+    }  
 };
 
 const goBack = () => {
+    if (isTurning === true) {
+        return;
+    } 
     if (currentPageNumber > 1) {
         currentPageNumber = currentPageNumber - 2;
+        turnPage();
     }
-    showSpread(currentPageNumber);
 };
 
 const buildPageText = (page) => {
@@ -125,6 +132,26 @@ const buildPageText = (page) => {
         versesHTML += ` ${verseNumberHTML}${verse.text}`;
     }
     return (`${headingsHTML} <p>${chapterHTML} ${versesHTML}</p>`);
+};
+
+const turnPage = () => {
+    rightTextEl.classList.add("fading");
+    leftTextEl.classList.add("fading"); 
+    rightPageNumberEl.classList.add("fading");
+    leftPageNumberEl.classList.add("fading");
+    leftRunningHeadEl.classList.add("fading");
+    rightRunningHeadEl.classList.add("fading");
+    isTurning = true;
+    setTimeout(() => {
+        showSpread(currentPageNumber);
+        rightTextEl.classList.remove("fading");
+        leftTextEl.classList.remove("fading");
+        rightPageNumberEl.classList.remove("fading");
+        leftPageNumberEl.classList.remove("fading");
+        leftRunningHeadEl.classList.remove("fading");
+        rightRunningHeadEl.classList.remove("fading");
+        isTurning = false;
+    }, 400); 
 };
 
 const showSpread = (pageNumber) => {
