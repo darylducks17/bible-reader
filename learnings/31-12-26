@@ -19,6 +19,12 @@
 - **Put both page corners at the bottom on phones.** In the media query, `.page` is `position: static` and `.book` is `position: relative`, so the corners are measured from the whole book. *Why:* the back fold sat on the line between the stacked pages, where it looked like the top corner of the next page.
 - **Put the six fading elements in an array.** `const fadeEls = [rightTextEl, leftTextEl, …];` sits in Page Elements, after the `...El` lines. *Why:* one list of what fades, so adding another element means changing one line.
 - **Replaced 12 lines with two loops.** In `turnPage`, `for (const el of fadeEls) { el.classList.add("fading"); }`, and the same with `remove` inside the timeout. *Why:* shorter, and the add and remove can’t get out of step.
+- **Moved the corners into the book.** Both `<button>`s are now direct children of `<main class="book">`, and `.book` has `position: relative` in every view. *Why:* on phones the right page is hidden, and the next corner used to live inside it.
+- **Hid the right page on phones.** In the media query, `.page-right { display: none; }`, and the left page loses its right border. *Why:* my mockups show one page on a phone, so there’s no awkward page break in the middle of scrolling.
+- **Taught JavaScript the screen size.** `const narrowQuery = window.matchMedia("(max-width: 1023px)");` sits in Page Elements, and `isNarrow()` returns `narrowQuery.matches`. *Why:* JavaScript and CSS have to agree on what “narrow” means.
+- **Wrote `lastStartPage()` and `pageStep()`.** Narrow gives `pages.length` and 1, and wide gives `pages.length - 1` and 2. `goForward`, `goBack` and `showSpread` use them. *Why:* the end of the book and the step size now depend on the screen, and each is worked out in one place.
+- **Skipped the right page when there isn’t one.** In `showSpread`, `if (right) { … }` wraps everything that reads `right.`, while `cornerNextEl.hidden` stays outside it. *Why:* on a phone, page 6 has no page 7, so `pages[6]` is `undefined`.
+- **Handled rotating and resizing.** `narrowQuery.addEventListener("change", …)` takes 1 off an even page when the screen becomes wide, then always calls `showSpread`. *Why:* a spread needs an odd left page, and the corners change with the screen size.
 
 
 ### Problems and how I fixed them
@@ -43,7 +49,16 @@
 | Reduced motion only stopped the text fading | The rule only listed `.text` | Listed all three selectors | One rule can cover several selectors, separated by commas |
 | Loop items named `fade` and `fadeout` | The names described the effect, not the thing | Named both `el` | Name a loop item after what it is (an element) |
 | I thought the array had to come after the `...El` lines because the variables would hold the class | Misunderstanding | Moving the array above them gives “Cannot access ‘rightTextEl’ before initialization” | A variable must be created before a line uses it. The array uses the variables straight away, while a function only uses them when called |
-
+| `isNarrow()` gave `undefined` | `return;` on its own line, then no `return` at all | `return window.matchMedia(…).matches;` | A function with `{ }` only gives back what comes straight after `return` |
+| It would have said `true` on wide screens | `min-width` instead of `max-width` | Copied the query exactly from the CSS | `max-width` means “this wide or less”, and `min-width` means “this wide or more” |
+| `return isNarrow() = false` | Mixed up the question (`if`) and the answer (`return`), and a single `=` can’t assign to a function call | `if (isNarrow()) { return pages.length; } return pages.length - 1;` | The `if` asks the question, and `return` gives the answer, here a page number |
+| `if (lastStartPage)` and `hidden = lastStartPage` | Replaced the whole condition, and no `()` | `currentPageNumber < lastStartPage()` | Swap only the part that changes, and use `()` to get a function’s result |
+| `currentPageNumber + pageStep` | No `()`, so a function was glued onto a number as text | `pageStep()` | Recipe or result? Handing a function over needs no brackets, but using its answer needs them |
+| `if (right.number >= lastStartPage())` | Compared instead of checking it exists, and `right.number` crashes when `right` is `undefined` | `if (right)` | “Does it exist?” is just `if (thing)` |
+| It still crashed on page 6 | `right.number` was read at the top, before the `if` | Moved those lines inside the `if` | Anything that reads `right.` must be inside the check |
+| Widening on page 6 showed two page 6s and lost page 1 | Nothing redrew the book, the hidden right page kept old text, and an even left page breaks the spread | The `change` listener: if wide and even, subtract 1, then `showSpread` | A screen change is an event too, and the state must stay valid for every layout |
+| The next corner stayed hidden after narrowing on 5/6 | `showSpread` only ran inside the `if` | Moved `showSpread` outside the `if` | The corners depend on screen size, so redraw on every change |
+| The query was typed twice in JavaScript | Copy and paste | `narrowQuery` stored once | One fact, one place |
 
 ### Things I learned
 
@@ -68,6 +83,14 @@
 - **`prefers-reduced-motion`** is a media query for people who’ve asked their device for less motion.
 - **Selector lists:** `.a, .b, .c { … }` applies one rule to several selectors.
 - **`position: static`** is the normal value, so it isn’t a frame. Changing which element is the frame moves everything pinned to it.
+- **`display: none`** removes an element completely, and it takes up no space.
+- **`window.matchMedia(query).matches`** asks JavaScript the same question as a CSS media query, and `.addEventListener("change", …)` hears when the answer flips.
+- **`return`:** a function only gives back the value written straight after `return` on that line.
+- **Recipe or result:** `goForward` is the recipe, used in `addEventListener`. `lastStartPage()` is the result, used in sums, comparisons and `if`s.
+- **`&&` means “and”:** both sides must be full questions and both must be true.
+- **`%` is the remainder after dividing,** so `n % 2 === 0` means `n` is even.
+- **Keep the state valid:** when the layout changes, check the state still makes sense, and redraw.
+- **Test by trying odd things,** like resizing in the middle of the book. That’s how I found the two page 6s.
 
 ### Questions to answer in my own words
 
@@ -77,3 +100,6 @@
 - **Why did `showSpread` have to go inside the `setTimeout`?** `setTimeout` doesn’t pause the code: only what’s inside its function runs later. Outside it, `showSpread` ran straight away, so the new text appeared before the fade-out and readers saw the new page fade out and back in. Inside it, the old text fades out first, the new text goes in while the page is invisible, then it fades in.
 - **Why does the `isTurning` check go in `goForward` and `goBack`, not in `turnPage`?** `goForward` and `goBack` change `currentPageNumber` before `turnPage` runs. If the check was in `turnPage`, a click mid-turn would still change the number and only skip the fade, so the timer would then show the wrong spread (1/2 jumped to 5/6). Checking first stops the number changing at all.
 - **How did changing the frame from `.page` to `.book` move both corners to the bottom on phones?** An absolutely positioned element is measured from its nearest parent with `position: relative`. When each page was the frame, the back corner sat at the bottom of the top page. With `.page` set to `static` and `.book` set to `relative`, both corners are measured from the whole book, so `bottom: 0` puts them both at the very bottom.
+- **Why does `lastStartPage()` need brackets in `currentPageNumber < lastStartPage()`, but `goForward` doesn’t in `addEventListener("click", goForward)`?** With the brackets, the function is used straight away and gives its result. Without the brackets, it’s handed over to be used later.
+- **Why must `cornerNextEl.hidden` be outside the `if (right)` block?** Because it has to be hidden on every last page. On a phone’s last page there’s no right page, so inside the if it would never run there. It also has to run on every other page, to show the corner again.
+- **Why does a wide spread need an odd left page?** Otherwise there will be one left over. The pages pair up as 1/2, 3/4 and 5/6. Starting on an even page gives 2/3, 4/5 and 6 with nothing, and going back from 2 in steps of 2 skips page 1.

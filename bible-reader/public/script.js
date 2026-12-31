@@ -92,14 +92,15 @@ const rightPageNumberEl = document.querySelector(".page-right .page-number");
 const cornerNextEl = document.querySelector(".corner-next");
 const cornerPrevEl = document.querySelector(".corner-prev");
 const fadeEls = [rightTextEl, leftTextEl, rightPageNumberEl, leftPageNumberEl, leftRunningHeadEl, rightRunningHeadEl];
+const narrowQuery = window.matchMedia("(max-width: 1023px)");
 
 // ---- Functions ----
 const goForward = () => {
     if (isTurning === true) {
         return;
     } 
-    if (currentPageNumber < pages.length - 1) {
-        currentPageNumber = currentPageNumber + 2;
+    if (currentPageNumber < lastStartPage()) {
+        currentPageNumber = currentPageNumber + pageStep();
         turnPage();
     }  
 };
@@ -109,7 +110,7 @@ const goBack = () => {
         return;
     } 
     if (currentPageNumber > 1) {
-        currentPageNumber = currentPageNumber - 2;
+        currentPageNumber = currentPageNumber - pageStep();
         turnPage();
     }
 };
@@ -156,18 +157,38 @@ const showSpread = (pageNumber) => {
     const leftRunningHead = left.runningHead;
     //right page
     const right = pages[pageNumber];
-    const rightPageNumber = right.number;
-    const rightRunningHead = right.runningHead;
     //left page heading, text and footer
     leftRunningHeadEl.textContent = leftRunningHead;
     leftPageNumberEl.textContent = leftPageNumber;
     leftTextEl.innerHTML = buildPageText(left);
     cornerPrevEl.hidden = pageNumber === 1;
     //right page heading, text and footer
-    rightRunningHeadEl.textContent = rightRunningHead;
-    rightPageNumberEl.textContent = rightPageNumber;
-    rightTextEl.innerHTML = buildPageText(right);
-    cornerNextEl.hidden  = (pageNumber >= pages.length - 1);
+    if (right) {
+        const rightPageNumber = right.number;
+        const rightRunningHead = right.runningHead;
+        rightRunningHeadEl.textContent = rightRunningHead;
+        rightPageNumberEl.textContent = rightPageNumber;
+        rightTextEl.innerHTML = buildPageText(right);
+    }
+    cornerNextEl.hidden  = (pageNumber >= lastStartPage());
+};
+
+const isNarrow = () => {
+    return narrowQuery.matches; 
+};
+
+const lastStartPage = () => {
+    if (isNarrow() === true) {
+        return pages.length;
+    }
+    return pages.length - 1;
+};
+
+const pageStep = () => {
+    if (isNarrow() === true) {
+        return 1;
+    }
+    return 2;
 };
 
 // ---- Events ----
@@ -183,6 +204,14 @@ document.addEventListener("keydown", (event) => {
     } else if (event.key === "ArrowLeft") {
         goBack();
     }
+});
+
+//screen crossing breakpoint
+narrowQuery.addEventListener("change", () => {
+    if (isNarrow() === false && currentPageNumber % 2 === 0) {
+        currentPageNumber = currentPageNumber - 1;
+    }
+    showSpread(currentPageNumber);
 });
 
 // ---- Start ----
